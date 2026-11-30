@@ -481,15 +481,18 @@ export function apiDealToDrop(d: ApiDeal, userLat?: number, userLng?: number): D
 
   // Human-readable availability window
   const openSlots = upcomingSlots(d.date, d.slots);
+  const day = dealDayLabel(d.date);
   const window =
     kind === 'venue'
       ? 'Nothing to book today'
       : kind === 'standard'
       ? openSlots.length > 0 ? `Book from ${openSlots[0]}` : 'Booked out today'
       : openSlots.length > 0
-      ? status === 'now'
-        ? `On now · ${openSlots.join(', ')}`
-        : `From ${openSlots[0]} tonight`
+      ? day
+        ? `${day} · ${slotSummary(openSlots)}`
+        : status === 'now'
+          ? `On now · ${slotSummary(openSlots)}`
+          : `From ${openSlots[0]} tonight`
       : d.date;
 
   const slotPrices = d.price_drops?.length && d.slot_prices?.length
@@ -593,6 +596,26 @@ function slotKey(dateText: string, slot: string): number | null {
   if (mo < 0) return null;
   const h = (+t[1] % 12) + (t[3].toLowerCase() === 'p' ? 12 : 0);
   return wallKey(+d[3], mo, +d[1], h, +t[2]);
+}
+
+/** A few slots read best listed; a long run reads as its span and a count
+ *  ("8:00 PM – 11:00 PM · 4 times") instead of every time spelled out. */
+export function slotSummary(slots: string[]): string {
+  if (slots.length <= 3) return slots.join(', ');
+  return `${slots[0]} – ${slots[slots.length - 1]} · ${slots.length} times`;
+}
+
+/** "Tomorrow" or the weekday for a deal on a later day than today (Sydney);
+ *  null for today's deals, or when the date can't be read. */
+export function dealDayLabel(dateText: string, now = new Date()): string | null {
+  const d = slotKey(dateText, '12:00 AM');
+  if (d === null) return null;
+  const n = venueNowKey(now);
+  const today = n - (n % 1440);
+  const days = Math.round((d - today) / 1440);
+  if (days <= 0) return null;
+  if (days === 1) return 'Tomorrow';
+  return dateText.split(/\s+/)[0] || null;
 }
 
 /** The slots that haven't started yet. A slot whose time can't be read is kept
