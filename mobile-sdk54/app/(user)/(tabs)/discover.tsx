@@ -64,14 +64,18 @@ function ReelVideo({ uri, playing, fast, width, height }: { uri: string; playing
     player.muted = muted;
     player.audioMixingMode = muted ? 'mixWithOthers' : 'doNotMix';
   }, [muted, player]);
+  // Held on the right half: 2x, like Instagram. The rate is only touched on the
+  // playing reel: on iOS, expo-video's playbackRate setter assigns AVPlayer.rate,
+  // which *starts* playback, so setting it on the mounted neighbours made every
+  // nearby reel play its audio at once.
   useEffect(() => {
-    if (playing) player.play();
-    else player.pause();
-  }, [playing, player]);
-  // Held on the right half: 2x, like Instagram.
-  useEffect(() => {
-    player.playbackRate = fast ? 2 : 1;
-  }, [fast, player]);
+    if (playing) {
+      player.playbackRate = fast ? 2 : 1;
+      player.play();
+    } else {
+      player.pause();
+    }
+  }, [playing, fast, player]);
   // Explicit size: on web the <video> doesn't take its box from absolute insets alone.
   return <VideoView player={player} style={{ position: 'absolute', top: 0, left: 0, width, height }} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} />;
 }
