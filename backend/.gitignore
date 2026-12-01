@@ -4,3 +4,6 @@ __pycache__/
 *.pyc
 *.pyo
 node_modules/
+
+# Supabase CLI local state (linked project, CLI version)
+supabase/.temp/
