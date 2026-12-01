@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, joinedload
 from auth import get_current_user, get_optional_user
 from database import get_db
 from environment import can_manage_venue
-from demo_mode import hide_demo_venues, viewer_is_demo
+from demo_mode import can_see_demo_venues, hide_demo_venues
 from deal_schedules import SYDNEY, auto_title, date_label, deal_price_for, expires_for
 from models import Booking, Deal, Venue, VenueReel
 from price_drops import check_drops, slot_usage
@@ -152,7 +152,7 @@ def get_deal(
         .filter(Deal.id == deal_id)
         .first()
     )
-    if not deal or (deal.venue.is_demo and not viewer_is_demo(db, user)):
+    if not deal or (deal.venue.is_demo and not can_see_demo_venues(db, user)):
         raise HTTPException(status_code=404, detail="Deal not found")
     return DealWithVenueResponse.from_deal(deal, slot_usage(db, [deal.id]) if deal.price_drops else {})
 

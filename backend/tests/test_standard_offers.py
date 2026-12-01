@@ -69,6 +69,10 @@ def env():
     from auth import get_current_user, get_optional_user
     from database import Base, get_db
     from models import User, Venue
+    import demo_mode
+
+    hid = demo_mode.HIDE_DEMO_VENUES
+    demo_mode.HIDE_DEMO_VENUES = True  # as in production: the demo venue stays hidden
 
     engine = create_engine(TEST_DB)
     Base.metadata.drop_all(engine)
@@ -104,6 +108,7 @@ def env():
     main.app.dependency_overrides[get_optional_user] = lambda: None
     yield SimpleNamespace(api=TestClient(main.app), Session=Session, ids=ids, user=user)
     main.app.dependency_overrides.clear()
+    demo_mode.HIDE_DEMO_VENUES = hid
     Base.metadata.drop_all(engine)
 
 
